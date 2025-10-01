@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- bouton déclencheur -->
+<div class="card">
+  <button type="button" class="btn-primary big" id="toggleComposer">
+    ➕ ajouter une publication
+  </button>
+</div>
+
+<!-- form de création masqué par défaut -->
+<div class="card composer" id="composerCard" hidden>
+  <h2>nouveau post</h2>
+
+  <form method="post" enctype="multipart/form-data" action="{% url 'create_post' %}" id="postForm">
+    {% csrf_token %}
+
+    <button type="button" class="btn-primary big" id="addMediaBtn">ajouter un média</button>
+
+    <div class="media-chooser" id="chooser" hidden>
+      <button type="button" class="btn" id="choosePhoto">📷 photo</button>
+      <button type="button" class="btn" id="chooseVideo">🎬 vidéo</button>
+    </div>
+
+    <div class="preview" id="previewWrap" hidden>
+      <img id="imgPreview" alt="" hidden>
+      <video id="vidPreview" controls playsinline hidden></video>
+    </div>
+
+    <input id="id_image" type="file" name="image" accept="image/*" hidden>
+    <input id="id_video" type="file" name="video" accept="video/*" hidden>
+
+    <textarea name="caption" rows="3" class="input" placeholder="écrire une bio.."></textarea>
+
+    <button type="submit" class="btn-primary" id="submitBtn" disabled>publier</button>
+  </form>
+</div>
+
+{% for post in posts %}
+  <article class="card post">
+    <header class="post-head">
+      <strong>@{{ post.author.username }}</strong>
+      <span class="muted">{{ post.created_at|date:"d/m/Y H:i" }}</span>
+
+      <!-- menu bouton -->
+      <div class="post-menu">
+        <button type="button" class="menu-btn">⋮</button>
+        <div class="menu-dropdown" hidden>
+          <form method="post" action="{% url 'delete_post' post.id %}">
+            {% csrf_token %}
+            <button type="submit" class="menu-item">🗑 supprimer</button>
+          </form>
+          <!-- plus tard : ✏ modifier -->
+        </div>
+      </div>
+    </header>
+
+    <div class="post-media">
+      {% if post.image %}<img src="{{ post.image.url }}" alt="image">{% endif %}
+      {% if post.video %}<video src="{{ post.video.url }}" controls preload="metadata"></video>{% endif %}
+    </div>
+
+    {% if post.caption %}<p>{{ post.caption }}</p>{% endif %}
+
+    <section class="comments">
+      <h4>commentaires</h4>
+      {% for c in post.comments.all %}
+        <div class="comment">
+          <b>@{{ c.author.username }}</b>
+          <span class="muted">{{ c.created_at|date:"d/m H:i" }}</span>
+          <div>{{ c.text }}</div>
+        </div>
+      {% empty %}
+        <div class="muted">pas encore de commentaires</div>
+      {% endfor %}
+      <form method="post" action="{% url 'add_comment' post.id %}" class="comment-form">
+        {% csrf_token %}
+        <textarea name="text" rows="2" class="input" placeholder="écrire un commentaire…"></textarea>
+        <button type="submit" class="btn">envoyer</button>
+      </form>
+    </section>
+  </article>
+{% empty %}
+  <div class="muted">rien pour l’instant — poste une photo ✨</div>
+{% endfor %}
+
+<script>
+  // === toggle formulaire ===
+  const toggleBtn = document.getElementById("toggleComposer");
+  const composer = document.getElementById("composerCard");
+
+  toggleBtn?.addEventListener("click", () => {
+    composer.hidden = !composer.hidden;
+    if (composer.hidden) {
+      toggleBtn.textContent = "➕ ajouter une publication";
+    } else {
+      toggleBtn.textContent = "✖ fermer";
+    }
+  });
+
+  // === logique ajout média ===
+  const addBtn   = document.getElementById('addMediaBtn');
+  const chooser  = document.getElementById('chooser');
+  const choosePhoto = document.getElementById('choosePhoto');
+  const chooseVideo = document.getElementById('chooseVideo');
+  const inPhoto  = document.getElementById('id_image');
+  const inVideo  = document.getElementById('id_video');
+  const submit   = document.getElementById('submitBtn');
+  const wrap     = document.getElementById('previewWrap');
+  const imgPrev  = document.getElementById('imgPreview');
+  const vidPrev  = document.getElementById('vidPreview');
+
+  addBtn?.addEventListener('click', () => { chooser.hidden = !chooser.hidden; });
+  choosePhoto?.addEventListener('click', () => inPhoto.click());
+  chooseVideo?.addEventListener('click', () => inVideo.click());
+
+  function resetPreview(){
+    imgPrev.hidden = true; vidPrev.hidden = true; wrap.hidden = true;
+    if (imgPrev.src) URL.revokeObjectURL(imgPrev.src);
+    if (vidPrev.src) URL.revokeObjectURL(vidPrev.src);
+  }
+  function enableSubmit(){
+    if(submit) submit.disabled = !(inPhoto.files.length || inVideo.files.length);
+  }
+
+  inPhoto?.addEventListener('change', (e) => {
+    inVideo.value = "";
+    resetPreview();
+    const f = e.target.files[0];
+    if (f){ imgPrev.src = URL.createObjectURL(f); imgPrev.hidden = false; wrap.hidden = false; chooser.hidden = true; }
+    enableSubmit();
+  });
+
+  inVideo?.addEventListener('change', (e) => {
+    inPhoto.value = "";
+    resetPreview();
+    const f = e.target.files[0];
+    if (f){ vidPrev.src = URL.createObjectURL(f); vidPrev.hidden = false; wrap.hidden = false; chooser.hidden = true; }
+    enableSubmit();
+  });
+
+  enableSubmit();
+
+  // === logique menu ⋮ pour supprimer ===
+  document.querySelectorAll(".menu-btn").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const menu = btn.nextElementSibling;
+      menu.hidden = !menu.hidden;
+      document.addEventListener("click", (ev) => {
+        if (!btn.contains(ev.target) && !menu.contains(ev.target)) {
+          menu.hidden = true;
+        }
+      }, { once:true });
+    });
+  });
+</script>
+
+{% endblock %}

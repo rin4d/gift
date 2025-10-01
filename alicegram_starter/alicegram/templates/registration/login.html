@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:40px auto;">
+    <h2>connexion</h2>
+    <form method="post">
+        {% csrf_token %}
+        <label>utilisateur</label>
+        <input type="text" name="username" autofocus required>
+        <label>mot de passe</label>
+        <input type="password" name="password" required>
+        <button type="submit">se connecter</button>
+    </form>
+</div>
+{% endblock %}

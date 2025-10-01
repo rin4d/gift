@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="grid-2">
+    <div class="card">
+        <h2>mon profil</h2>
+        <div class="profile-head">
+            {% if profile.avatar %}
+                <img class="avatar" src="{{ profile.avatar.url }}" alt="avatar">
+            {% else %}
+                <div class="avatar placeholder">♡</div>
+            {% endif %}
+            <div>
+                <div class="dn">{{ profile.display_name|default:user.username }}</div>
+                <div class="muted">@{{ user.username }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <h3>éditer</h3>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <label>pseudo affiché</label>
+            {{ form.display_name }}
+            <label>avatar</label>
+            {{ form.avatar }}
+            <label>bio</label>
+            {{ form.bio }}
+            <button type="submit">sauver</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
